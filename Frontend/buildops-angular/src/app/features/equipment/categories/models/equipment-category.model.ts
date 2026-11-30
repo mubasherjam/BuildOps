@@ -1,3 +1,6 @@
+import { PaginationRequest } from
+  '../../../../core/models/pagination.model';
+
 export interface CreateEquipmentCategory {
   name: string;
   description?: string | null;
@@ -17,5 +20,11 @@ export interface UpdateEquipmentCategory {
   description: string | null;
 
   isActive: boolean;
+
+}
+export interface EquipmentCategoryQuery
+  extends PaginationRequest {
+
+  isActive?: boolean;
 
 }

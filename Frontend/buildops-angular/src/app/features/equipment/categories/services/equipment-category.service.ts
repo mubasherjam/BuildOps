@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import {
@@ -9,6 +9,13 @@ import {
 } from '../models/equipment-category.model';
 
 import { API_BASE_URL } from '../../../../core/config/api.config';
+
+import { PagedResult } from
+  '../../../../core/models/pagination.model';
+
+import { EquipmentCategoryQuery } from
+  '../models/equipment-category.model';
+
 
 @Injectable({
   providedIn: 'root'
@@ -61,6 +68,43 @@ delete(id: number): Observable<void> {
 
   return this.http.delete<void>(
     `${this.apiUrl}/${id}`
+  );
+
+}
+
+getPaged(
+  request: EquipmentCategoryQuery
+): Observable<PagedResult<EquipmentCategory>> {
+
+  let params = new HttpParams()
+    .set('pageNumber', request.pageNumber)
+    .set('pageSize', request.pageSize)
+    .set('sortBy', request.sortBy)
+    .set('sortDirection', request.sortDirection);
+
+  if (request.search?.trim()) {
+
+    params = params.set(
+      'search',
+      request.search.trim()
+    );
+
+  }
+
+  if (request.isActive !== undefined) {
+
+    params = params.set(
+      'isActive',
+      request.isActive
+    );
+
+  }
+
+  return this.http.get<
+    PagedResult<EquipmentCategory>
+  >(
+    `${this.apiUrl}/paged`,
+    { params }
   );
 
 }

@@ -5,17 +5,15 @@
   <div class="page-header">
 
     <div>
-
       <h1>Equipment Categories</h1>
 
       <p>
         Manage and organize equipment classifications.
       </p>
-
     </div>
 
     <a
-      class="add-button"
+      class="primary-button"
       routerLink="/equipment/categories/create">
 
       + Add Category
@@ -26,30 +24,21 @@
 
   <!-- Summary Cards -->
 
-  <div class="summary-cards">
+  <div class="summary-grid">
 
     <div class="summary-card">
-
       <span>Total Categories</span>
-
       <h2>{{ totalCategories() }}</h2>
-
     </div>
 
     <div class="summary-card active-card">
-
       <span>Active Categories</span>
-
       <h2>{{ activeCategories() }}</h2>
-
     </div>
 
     <div class="summary-card inactive-card">
-
       <span>Inactive Categories</span>
-
       <h2>{{ inactiveCategories() }}</h2>
-
     </div>
 
   </div>
@@ -59,28 +48,14 @@
   @if (successMessage()) {
 
     <div class="success-message" role="status">
-
       {{ successMessage() }}
-
     </div>
 
   }
 
-  <!-- Error Message -->
+  <!-- Table Card -->
 
-  @if (errorMessage()) {
-
-    <div class="error-message" role="alert">
-
-      {{ errorMessage() }}
-
-    </div>
-
-  }
-
-  <!-- Table Section -->
-
-  <div class="table-container">
+  <div class="table-card">
 
     <div class="table-header">
 
@@ -89,80 +64,137 @@
       <button
         type="button"
         class="refresh-button"
-        [disabled]="
-          isLoading() ||
-          isDeleting() ||
-          selectedCategory() !== null
-        "
-        (click)="loadCategories()">
+        [disabled]="isLoading() || isDeleting()"
+        (click)="refresh()">
 
-        {{ isLoading() ? 'Loading...' : 'Refresh' }}
+        Refresh
 
       </button>
 
     </div>
 
-    <div class="table-responsive">
+    <!-- Filters -->
 
-      <table>
+    <div class="filter-bar">
 
-        <thead>
+      <input
+        type="search"
+        class="search-input"
+        aria-label="Search categories"
+        placeholder="Search categories..."
+        [formControl]="searchControl">
 
-          <tr>
+      <select
+        aria-label="Filter by status"
+        [value]="statusFilter()"
+        (change)="onStatusChange($event)">
 
-            <th>ID</th>
+        <option value="all">
+          All Statuses
+        </option>
 
-            <th>Category Name</th>
+        <option value="active">
+          Active
+        </option>
 
-            <th>Description</th>
+        <option value="inactive">
+          Inactive
+        </option>
 
-            <th>Status</th>
+      </select>
 
-            <th>Created Date</th>
+      <select
+        aria-label="Sort categories"
+        [value]="
+          sortBy() === 'name'
+            ? 'name-' + sortDirection()
+            : sortBy() === 'createdat'
+              ? 'oldest'
+              : 'newest'
+        "
+        (change)="onSortChange($event)">
 
-            <th>Actions</th>
+        <option value="newest">
+          Newest First
+        </option>
 
-          </tr>
+        <option value="oldest">
+          Oldest First
+        </option>
 
-        </thead>
+        <option value="name-asc">
+          Name A-Z
+        </option>
 
-        <tbody>
+        <option value="name-desc">
+          Name Z-A
+        </option>
 
-          <!-- Loading State -->
+      </select>
 
-          @if (isLoading()) {
+      <button
+        type="button"
+        class="reset-filter-button"
+        (click)="resetFilters()">
+
+        Reset Filters
+
+      </button>
+
+    </div>
+
+    <!-- Loading State -->
+
+    @if (isLoading()) {
+
+      <div class="state-message">
+        Loading equipment categories...
+      </div>
+
+    }
+
+    <!-- Error State -->
+
+    @else if (errorMessage()) {
+
+      <div class="error-message" role="alert">
+
+        {{ errorMessage() }}
+
+        <button
+          type="button"
+          (click)="loadCategories()">
+
+          Try Again
+
+        </button>
+
+      </div>
+
+    }
+
+    <!-- Data Table -->
+
+    @else {
+
+      <div class="table-wrapper">
+
+        <table>
+
+          <thead>
 
             <tr>
-
-              <td colspan="6" class="state-message">
-
-                Loading equipment categories...
-
-              </td>
-
+              <th>ID</th>
+              <th>Category Name</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Created Date</th>
+              <th>Actions</th>
             </tr>
 
-          }
+          </thead>
 
-          <!-- Error State -->
-
-          @else if (errorMessage()) {
-
-            <tr>
-
-              <td colspan="6" class="state-message">
-
-                Unable to load categories.
-
-              </td>
-
-            </tr>
-
-          }
-
-          <!-- Category Records -->
-
-          @else {
+          <tbody>
 
             @for (
               category of categories();
@@ -171,22 +203,14 @@
 
               <tr>
 
-                <td>
-
-                  {{ category.id }}
-
-                </td>
+                <td>{{ category.id }}</td>
 
                 <td class="category-name">
-
                   {{ category.name }}
-
                 </td>
 
                 <td>
-
                   {{ category.description || '—' }}
-
                 </td>
 
                 <td>
@@ -254,7 +278,7 @@
 
                 <td colspan="6" class="state-message">
 
-                  No equipment categories found.
+                  No matching categories found.
 
                 </td>
 
@@ -262,13 +286,27 @@
 
             }
 
-          }
+          </tbody>
 
-        </tbody>
+        </table>
 
-      </table>
+      </div>
 
-    </div>
+    }
+
+    <!-- Material Paginator -->
+
+    <mat-paginator
+      [length]="totalCount()"
+      [pageSize]="pageSize()"
+      [pageIndex]="pageNumber() - 1"
+      [pageSizeOptions]="[5, 10, 25, 50]"
+      [disabled]="isLoading() || isDeleting()"
+      [showFirstLastButtons]="true"
+      (page)="onPageChange($event)"
+      aria-label="Category pagination">
+
+    </mat-paginator>
 
   </div>
 
@@ -286,34 +324,24 @@
       aria-modal="true"
       aria-labelledby="delete-title">
 
-      <div class="warning-icon">
-
-        !
-
-      </div>
+      <div class="warning-icon">!</div>
 
       <h2 id="delete-title">
-
         Delete Equipment Category?
-
       </h2>
 
       <p>
 
-        Are you sure you want to permanently delete
-        the category
+        Are you sure you want to permanently
+        delete
 
         <strong>{{ category.name }}</strong>?
 
       </p>
 
       <p class="warning-text">
-
         This action cannot be undone.
-
       </p>
-
-      <!-- Delete Error Message -->
 
       @if (deleteError()) {
 
@@ -324,8 +352,6 @@
         </div>
 
       }
-
-      <!-- Dialog Buttons -->
 
       <div class="dialog-actions">
 

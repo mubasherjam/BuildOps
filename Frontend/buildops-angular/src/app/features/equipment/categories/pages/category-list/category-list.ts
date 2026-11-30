@@ -1,12 +1,35 @@
-import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  signal,
+  DestroyRef
+} from '@angular/core';
 
 import { DatePipe } from '@angular/common';
-
 import { RouterLink } from '@angular/router';
+
+import {
+  FormControl,
+  ReactiveFormsModule
+} from '@angular/forms';
 
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { finalize } from 'rxjs';
+import {
+  MatPaginatorModule,
+  PageEvent
+} from '@angular/material/paginator';
+
+import {
+  Subject,
+  debounceTime,
+  distinctUntilChanged,
+  switchMap,
+  catchError,
+  finalize,
+  EMPTY
+} from 'rxjs';
 
 import { takeUntilDestroyed } from
   '@angular/core/rxjs-interop';
@@ -14,12 +37,21 @@ import { takeUntilDestroyed } from
 import { EquipmentCategoryService } from
   '../../services/equipment-category.service';
 
-import { EquipmentCategory } from
-  '../../models/equipment-category.model';
+import {
+  EquipmentCategory,
+  EquipmentCategoryQuery
+} from '../../models/equipment-category.model';
 
 @Component({
   selector: 'app-category-list',
-  imports: [RouterLink, DatePipe],
+
+  imports: [
+    RouterLink,
+    DatePipe,
+    ReactiveFormsModule,
+    MatPaginatorModule
+  ],
+
   templateUrl: './category-list.html',
   styleUrl: './category-list.scss'
 })
@@ -28,11 +60,50 @@ export class CategoryList implements OnInit {
   private readonly categoryService =
     inject(EquipmentCategoryService);
 
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly destroyRef =
+    inject(DestroyRef);
 
-  // Category listing signals
+  private readonly loadRequests =
+    new Subject<void>();
+
+  // Category data
 
   categories = signal<EquipmentCategory[]>([]);
+
+  totalCount = signal(0);
+
+  // Summary cards
+
+  totalCategories = signal(0);
+
+  activeCategories = signal(0);
+
+  inactiveCategories = signal(0);
+
+  // Pagination
+
+  pageNumber = signal(1);
+
+  pageSize = signal(10);
+
+  // Searching and filtering
+
+  searchControl = new FormControl(
+    '',
+    { nonNullable: true }
+  );
+
+  private searchTerm = '';
+
+  statusFilter =
+    signal<'all' | 'active' | 'inactive'>('all');
+
+  sortBy = signal('id');
+
+  sortDirection =
+    signal<'asc' | 'desc'>('desc');
+
+  // UI state
 
   isLoading = signal(false);
 
@@ -40,77 +111,103 @@ export class CategoryList implements OnInit {
 
   successMessage = signal('');
 
-  // Delete operation signals
-
-  deleteError = signal('');
+  // Delete operation
 
   isDeleting = signal(false);
+
+  deleteError = signal('');
 
   selectedCategory =
     signal<EquipmentCategory | null>(null);
 
-  // Dashboard summary counts
-
-  totalCategories = computed(
-    () => this.categories().length
-  );
-
-  activeCategories = computed(
-    () => this.categories()
-      .filter(category => category.isActive).length
-  );
-
-  inactiveCategories = computed(
-    () => this.categories()
-      .filter(category => !category.isActive).length
-  );
-
-  // Component lifecycle
-
   ngOnInit(): void {
+
+    this.initializeDataLoading();
+
+    this.initializeSearch();
 
     this.loadCategories();
 
+    this.loadSummary();
+
   }
 
-  // READ operation
+  private initializeDataLoading(): void {
 
-  loadCategories(): void {
-
-    if (this.isLoading() || this.isDeleting()) {
-      return;
-    }
-
-    this.isLoading.set(true);
-
-    this.errorMessage.set('');
-
-    this.successMessage.set('');
-
-    this.categoryService.getAll()
+    this.loadRequests
       .pipe(
 
-        takeUntilDestroyed(this.destroyRef),
+        switchMap(() => {
 
-        finalize(() => {
-          this.isLoading.set(false);
-        })
+          this.isLoading.set(true);
+
+          this.errorMessage.set('');
+
+          const request: EquipmentCategoryQuery = {
+
+            pageNumber: this.pageNumber(),
+
+            pageSize: this.pageSize(),
+
+            search: this.searchTerm,
+
+            sortBy: this.sortBy(),
+
+            sortDirection: this.sortDirection(),
+
+            isActive:
+              this.statusFilter() === 'all'
+                ? undefined
+                : this.statusFilter() === 'active'
+
+          };
+
+          return this.categoryService
+            .getPaged(request)
+            .pipe(
+
+              catchError(
+                (error: HttpErrorResponse) => {
+
+                  this.errorMessage.set(
+                    error.error?.detail ||
+                    'Unable to load categories.'
+                  );
+
+                  return EMPTY;
+
+                }
+              ),
+
+              finalize(() => {
+                this.isLoading.set(false);
+              })
+
+            );
+
+        }),
+
+        takeUntilDestroyed(this.destroyRef)
 
       )
-      .subscribe({
+      .subscribe(response => {
 
-        next: (response) => {
+        this.categories.set(response.items);
 
-          this.categories.set(response);
+        this.totalCount.set(response.totalCount);
 
-        },
+        // Handle an empty page after deletion.
 
-        error: (error: HttpErrorResponse) => {
+        if (
+          response.items.length === 0 &&
+          this.pageNumber() > 1
+        ) {
 
-          this.errorMessage.set(
-            error.error?.detail ||
-            'Unable to load equipment categories.'
+          this.pageNumber.set(
+            Math.max(1, response.totalPages)
           );
+
+          this.loadCategories();
 
         }
 
@@ -118,13 +215,187 @@ export class CategoryList implements OnInit {
 
   }
 
-  // Open delete confirmation dialog
+  private initializeSearch(): void {
+
+    this.searchControl.valueChanges
+      .pipe(
+
+        debounceTime(400),
+
+        distinctUntilChanged(),
+
+        takeUntilDestroyed(this.destroyRef)
+
+      )
+      .subscribe(value => {
+
+        this.searchTerm = value.trim();
+
+        this.pageNumber.set(1);
+
+        this.loadCategories();
+
+      });
+
+  }
+
+  loadCategories(): void {
+
+    this.loadRequests.next();
+
+  }
+
+  loadSummary(): void {
+
+    // Temporary summary implementation.
+    // We will replace this with an aggregate API.
+
+    this.categoryService.getAll()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+
+        next: response => {
+
+          this.totalCategories.set(
+            response.length
+          );
+
+          this.activeCategories.set(
+            response.filter(
+              x => x.isActive
+            ).length
+          );
+
+          this.inactiveCategories.set(
+            response.filter(
+              x => !x.isActive
+            ).length
+          );
+
+        },
+
+        error: () => {
+          // Keep the previous summary if loading fails.
+        }
+
+      });
+
+  }
+
+  onStatusChange(event: Event): void {
+
+    const value =
+      (event.target as HTMLSelectElement).value;
+
+    if (
+      value === 'all' ||
+      value === 'active' ||
+      value === 'inactive'
+    ) {
+
+      this.statusFilter.set(value);
+
+      this.pageNumber.set(1);
+
+      this.loadCategories();
+
+    }
+
+  }
+
+  onSortChange(event: Event): void {
+
+    const value =
+      (event.target as HTMLSelectElement).value;
+
+    switch (value) {
+
+      case 'name-asc':
+
+        this.sortBy.set('name');
+        this.sortDirection.set('asc');
+
+        break;
+
+      case 'name-desc':
+
+        this.sortBy.set('name');
+        this.sortDirection.set('desc');
+
+        break;
+
+      case 'oldest':
+
+        this.sortBy.set('createdat');
+        this.sortDirection.set('asc');
+
+        break;
+
+      default:
+
+        this.sortBy.set('id');
+        this.sortDirection.set('desc');
+
+        break;
+
+    }
+
+    this.pageNumber.set(1);
+
+    this.loadCategories();
+
+  }
+
+  onPageChange(event: PageEvent): void {
+
+    this.pageNumber.set(
+      event.pageIndex + 1
+    );
+
+    this.pageSize.set(
+      event.pageSize
+    );
+
+    this.loadCategories();
+
+  }
+
+  resetFilters(): void {
+
+    this.searchControl.setValue(
+      '',
+      { emitEvent: false }
+    );
+
+    this.searchTerm = '';
+
+    this.statusFilter.set('all');
+
+    this.sortBy.set('id');
+
+    this.sortDirection.set('desc');
+
+    this.pageNumber.set(1);
+
+    this.loadCategories();
+
+  }
+
+  refresh(): void {
+
+    this.loadCategories();
+
+    this.loadSummary();
+
+  }
 
   openDeleteDialog(
     category: EquipmentCategory
   ): void {
 
-    if (this.isDeleting() || this.isLoading()) {
+    if (this.isDeleting()) {
       return;
     }
 
@@ -135,8 +406,6 @@ export class CategoryList implements OnInit {
     this.selectedCategory.set(category);
 
   }
-
-  // Close delete confirmation dialog
 
   closeDeleteDialog(): void {
 
@@ -149,8 +418,6 @@ export class CategoryList implements OnInit {
     this.deleteError.set('');
 
   }
-
-  // DELETE operation
 
   confirmDelete(): void {
 
@@ -178,17 +445,15 @@ export class CategoryList implements OnInit {
 
         next: () => {
 
-          this.categories.update(categories =>
-            categories.filter(
-              item => item.id !== category.id
-            )
-          );
-
           this.selectedCategory.set(null);
 
           this.successMessage.set(
             `Category "${category.name}" deleted successfully.`
           );
+
+          this.loadCategories();
+
+          this.loadSummary();
 
         },
 
@@ -196,7 +461,7 @@ export class CategoryList implements OnInit {
 
           this.deleteError.set(
             error.error?.detail ||
-            'Unable to delete equipment category.'
+            'Unable to delete category.'
           );
 
         }
