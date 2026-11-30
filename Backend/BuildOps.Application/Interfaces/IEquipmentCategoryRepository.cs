@@ -1,4 +1,6 @@
-﻿using BuildOps.Domain.Entities;
+﻿using BuildOps.Application.DTOs.Common;
+using BuildOps.Application.DTOs.EquipmentCategories;
+using BuildOps.Domain.Entities;
 
 namespace BuildOps.Application.Interfaces;
 
@@ -32,4 +34,8 @@ public interface IEquipmentCategoryRepository
         CancellationToken cancellationToken = default);
 
     void Remove(EquipmentCategory category);
+
+    Task<PagedResult<EquipmentCategory>> GetPagedAsync(
+    EquipmentCategoryQuery request,
+    CancellationToken cancellationToken = default);
 }

@@ -2,6 +2,8 @@
 using BuildOps.Application.Interfaces;
 using BuildOps.Application.Exceptions;
 using BuildOps.Domain.Entities;
+using BuildOps.Application.DTOs.Common;
+using BuildOps.Domain.Exceptions;
 
 namespace BuildOps.Application.Services;
 
@@ -145,5 +147,42 @@ public class EquipmentCategoryService
             cancellationToken);
 
         return true;
+    }
+
+    public async Task<PagedResult<EquipmentCategoryDto>>
+    GetPagedAsync(
+        EquipmentCategoryQuery request,
+        CancellationToken cancellationToken = default)
+    {
+        var allowedSortFields = new[]
+        {
+        "id",
+        "name",
+        "createdat"
+    };
+
+        if (!allowedSortFields.Contains(
+            request.SortBy.ToLowerInvariant()))
+        {
+            throw new DomainValidationException(
+                "Invalid sorting field.");
+        }
+
+        var result = await _repository.GetPagedAsync(
+            request,
+            cancellationToken);
+
+        return new PagedResult<EquipmentCategoryDto>
+        {
+            Items = result.Items
+                .Select(MapToDto)
+                .ToList(),
+
+            PageNumber = result.PageNumber,
+
+            PageSize = result.PageSize,
+
+            TotalCount = result.TotalCount
+        };
     }
 }

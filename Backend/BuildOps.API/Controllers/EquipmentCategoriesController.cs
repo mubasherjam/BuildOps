@@ -1,7 +1,7 @@
 using BuildOps.Application.DTOs.EquipmentCategories;
 using BuildOps.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-
+using BuildOps.Application.DTOs.Common;
 namespace BuildOps.API.Controllers;
 
 [ApiController]
@@ -117,5 +117,19 @@ public class EquipmentCategoriesController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    [HttpGet("paged")]
+    public async Task<
+    ActionResult<PagedResult<EquipmentCategoryDto>>>
+    GetPaged(
+        [FromQuery] EquipmentCategoryQuery request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _service.GetPagedAsync(
+            request,
+            cancellationToken);
+
+        return Ok(result);
     }
 }

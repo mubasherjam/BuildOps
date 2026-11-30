@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-
+using BuildOps.Application.DTOs.Common;
+using BuildOps.Application.DTOs.EquipmentCategories;
 
 using BuildOps.Application.Interfaces;
 using BuildOps.Domain.Entities;
@@ -120,5 +121,82 @@ public class EquipmentCategoryRepository
     public void Remove(EquipmentCategory category)
     {
         _context.EquipmentCategories.Remove(category);
+    }
+
+    public async Task<PagedResult<EquipmentCategory>>
+    GetPagedAsync(
+        EquipmentCategoryQuery request,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<EquipmentCategory> query =
+            _context.EquipmentCategories.AsNoTracking();
+
+        // Searching
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var search = request.Search.Trim();
+
+            query = query.Where(x =>
+                x.Name.Contains(search) ||
+                (x.Description != null &&
+                 x.Description.Contains(search)));
+        }
+
+        // Status filtering
+
+        if (request.IsActive.HasValue)
+        {
+            query = query.Where(x =>
+                x.IsActive == request.IsActive.Value);
+        }
+
+        // Count matching records before pagination
+
+        var totalCount = await query.CountAsync(
+            cancellationToken);
+
+        // Sorting
+
+        var ascending =
+            request.SortDirection == "asc";
+
+        query = request.SortBy.ToLowerInvariant() switch
+        {
+            "name" => ascending
+                ? query.OrderBy(x => x.Name)
+                       .ThenBy(x => x.Id)
+                : query.OrderByDescending(x => x.Name)
+                       .ThenBy(x => x.Id),
+
+            "createdat" => ascending
+                ? query.OrderBy(x => x.CreatedAt)
+                       .ThenBy(x => x.Id)
+                : query.OrderByDescending(x => x.CreatedAt)
+                       .ThenBy(x => x.Id),
+
+            _ => ascending
+                ? query.OrderBy(x => x.Id)
+                : query.OrderByDescending(x => x.Id)
+        };
+
+        // Pagination
+
+        var items = await query
+            .Skip(
+                (request.PageNumber - 1) *
+                request.PageSize)
+            .Take(request.PageSize)
+            .ToListAsync(cancellationToken);
+
+        // Return result
+
+        return new PagedResult<EquipmentCategory>
+        {
+            Items = items,
+            PageNumber = request.PageNumber,
+            PageSize = request.PageSize,
+            TotalCount = totalCount
+        };
     }
 }
