@@ -132,4 +132,16 @@ public class EquipmentCategoriesController : ControllerBase
 
         return Ok(result);
     }
+
+    [HttpGet("summary")]
+    public async Task<
+    ActionResult<EquipmentCategorySummaryDto>>
+    GetSummary(
+        CancellationToken cancellationToken)
+    {
+        var result = await _service.GetSummaryAsync(
+            cancellationToken);
+
+        return Ok(result);
+    }
 }

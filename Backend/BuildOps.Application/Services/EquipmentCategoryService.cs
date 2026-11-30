@@ -185,4 +185,12 @@ public class EquipmentCategoryService
             TotalCount = result.TotalCount
         };
     }
+
+    public async Task<EquipmentCategorySummaryDto>
+    GetSummaryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _repository.GetSummaryAsync(
+            cancellationToken);
+    }
 }

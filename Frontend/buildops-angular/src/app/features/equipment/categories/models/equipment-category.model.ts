@@ -28,3 +28,12 @@ export interface EquipmentCategoryQuery
   isActive?: boolean;
 
 }
+export interface EquipmentCategorySummary {
+
+  totalCategories: number;
+
+  activeCategories: number;
+
+  inactiveCategories: number;
+
+}

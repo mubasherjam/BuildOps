@@ -5,7 +5,8 @@ import { Observable } from 'rxjs';
 import {
   EquipmentCategory,
   CreateEquipmentCategory,
-  UpdateEquipmentCategory
+  UpdateEquipmentCategory,
+  EquipmentCategorySummary
 } from '../models/equipment-category.model';
 
 import { API_BASE_URL } from '../../../../core/config/api.config';
@@ -108,4 +109,13 @@ getPaged(
   );
 
 }
+
+getSummary(): Observable<EquipmentCategorySummary> {
+
+  return this.http.get<EquipmentCategorySummary>(
+    `${this.apiUrl}/summary`
+  );
+
+}
+
 }

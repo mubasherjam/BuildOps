@@ -245,44 +245,37 @@ export class CategoryList implements OnInit {
 
   }
 
-  loadSummary(): void {
+loadSummary(): void {
 
-    // Temporary summary implementation.
-    // We will replace this with an aggregate API.
+  this.categoryService.getSummary()
+    .pipe(
+      takeUntilDestroyed(this.destroyRef)
+    )
+    .subscribe({
 
-    this.categoryService.getAll()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
+      next: response => {
 
-        next: response => {
+        this.totalCategories.set(
+          response.totalCategories
+        );
 
-          this.totalCategories.set(
-            response.length
-          );
+        this.activeCategories.set(
+          response.activeCategories
+        );
 
-          this.activeCategories.set(
-            response.filter(
-              x => x.isActive
-            ).length
-          );
+        this.inactiveCategories.set(
+          response.inactiveCategories
+        );
 
-          this.inactiveCategories.set(
-            response.filter(
-              x => !x.isActive
-            ).length
-          );
+      },
 
-        },
+      error: () => {
+        // Keep the previous summary if loading fails.
+      }
 
-        error: () => {
-          // Keep the previous summary if loading fails.
-        }
+    });
 
-      });
-
-  }
+}
 
   onStatusChange(event: Event): void {
 

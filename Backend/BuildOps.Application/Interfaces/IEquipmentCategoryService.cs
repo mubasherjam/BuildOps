@@ -28,4 +28,7 @@ public interface IEquipmentCategoryService
     Task<PagedResult<EquipmentCategoryDto>> GetPagedAsync(
     EquipmentCategoryQuery request,
     CancellationToken cancellationToken = default);
+
+    Task<EquipmentCategorySummaryDto> GetSummaryAsync(
+    CancellationToken cancellationToken = default);
 }

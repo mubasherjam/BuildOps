@@ -199,4 +199,27 @@ public class EquipmentCategoryRepository
             TotalCount = totalCount
         };
     }
+
+    public async Task<EquipmentCategorySummaryDto>
+    GetSummaryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var summary = await _context.EquipmentCategories
+            .AsNoTracking()
+            .GroupBy(x => 1)
+            .Select(group => new EquipmentCategorySummaryDto
+            {
+                TotalCategories = group.Count(),
+
+                ActiveCategories =
+                    group.Count(x => x.IsActive),
+
+                InactiveCategories =
+                    group.Count(x => !x.IsActive)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return summary ??
+            new EquipmentCategorySummaryDto();
+    }
 }
