@@ -1,0 +1,268 @@
+<div class="dashboard">
+
+  <!-- Dashboard Heading -->
+
+  <div class="dashboard-header">
+
+    <div>
+
+      <h1>Dashboard</h1>
+
+      <p>
+        Overview of your construction and equipment operations.
+      </p>
+
+    </div>
+
+    <span class="demo-label">
+      Demo Data
+    </span>
+
+  </div>
+
+  <!-- KPI Cards -->
+
+  <div class="stats-grid">
+
+    @for (stat of stats; track stat.title) {
+
+      <mat-card class="stat-card">
+
+        <div class="stat-top">
+
+          <span>{{ stat.title }}</span>
+
+          <div
+            class="stat-icon"
+            [class]="stat.color">
+
+            <mat-icon>{{ stat.icon }}</mat-icon>
+
+          </div>
+
+        </div>
+
+        <h2>{{ stat.value }}</h2>
+
+        <small>{{ stat.description }}</small>
+
+      </mat-card>
+
+    }
+
+  </div>
+
+  <!-- Dashboard Analytics -->
+
+  <div class="analytics-grid">
+
+    <!-- Equipment Utilization -->
+
+    <mat-card class="panel">
+
+      <h2>Equipment Utilization</h2>
+
+      <p>Current equipment distribution</p>
+
+      <div class="donut-container">
+
+        <div class="donut">
+
+          <div class="donut-center">
+
+            <strong>{{ utilization() }}%</strong>
+
+            <span>On Rent</span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="legend">
+
+        <div>
+
+          <span class="legend-dot available"></span>
+
+          Available
+
+          <strong>166</strong>
+
+        </div>
+
+        <div>
+
+          <span class="legend-dot rented"></span>
+
+          On Rent
+
+          <strong>64</strong>
+
+        </div>
+
+        <div>
+
+          <span class="legend-dot maintenance"></span>
+
+          Maintenance
+
+          <strong>18</strong>
+
+        </div>
+
+      </div>
+
+    </mat-card>
+
+    <!-- Category Distribution -->
+
+    <mat-card class="panel">
+
+      <h2>Equipment by Category</h2>
+
+      <p>Distribution of registered equipment</p>
+
+      <div class="category-chart">
+
+        @for (
+          category of equipmentCategories;
+          track category.name
+        ) {
+
+          <div class="chart-row">
+
+            <div class="chart-label">
+
+              <span>{{ category.name }}</span>
+
+              <strong>{{ category.count }}</strong>
+
+            </div>
+
+            <div class="bar-track">
+
+              <div
+                class="bar-fill"
+                [style.width.%]="category.count / 72 * 100">
+              </div>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    </mat-card>
+
+  </div>
+
+  <!-- Recent Rentals -->
+
+  <mat-card class="panel rental-panel">
+
+    <div class="panel-header">
+
+      <div>
+
+        <h2>Recent Rentals</h2>
+
+        <p>Latest equipment rental activity</p>
+
+      </div>
+
+    </div>
+
+    <div class="table-responsive">
+
+      <table>
+
+        <thead>
+
+          <tr>
+
+            <th>Reference</th>
+
+            <th>Equipment</th>
+
+            <th>Client</th>
+
+            <th>Status</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          @for (
+            rental of recentRentals;
+            track rental.reference
+          ) {
+
+            <tr>
+
+              <td>{{ rental.reference }}</td>
+
+              <td>{{ rental.equipment }}</td>
+
+              <td>{{ rental.client }}</td>
+
+              <td>
+
+                <span
+                  class="rental-status"
+                  [class.active]="rental.status === 'Active'"
+                  [class.pending]="rental.status === 'Pending'"
+                  [class.returned]="rental.status === 'Returned'">
+
+                  {{ rental.status }}
+
+                </span>
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </mat-card>
+
+  <!-- Quick Actions -->
+
+  <mat-card class="panel quick-actions">
+
+    <h2>Quick Actions</h2>
+
+    <div class="action-grid">
+
+      <a routerLink="/equipment/categories">
+
+        <mat-icon>category</mat-icon>
+
+        Manage Categories
+
+      </a>
+
+      <a routerLink="/equipment/categories/create">
+
+        <mat-icon>add_circle_outline</mat-icon>
+
+        Add Category
+
+      </a>
+
+    </div>
+
+  </mat-card>
+
+</div>

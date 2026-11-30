@@ -1,0 +1,172 @@
+<mat-sidenav-container
+  class="layout-container"
+  [autosize]="true"
+  (backdropClick)="closeMobileMenu()">
+
+  <!-- Sidebar -->
+
+  <mat-sidenav
+    class="sidebar"
+    [class.collapsed]="sidebarCollapsed() && !isMobile()"
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="sidebarOpened()"
+    (closedStart)="closeMobileMenu()">
+
+    <!-- Brand -->
+
+    <div class="brand">
+
+      <div class="brand-icon">
+        <mat-icon>construction</mat-icon>
+      </div>
+
+      @if (!sidebarCollapsed() || isMobile()) {
+
+        <div class="brand-text">
+
+          <h2>BuildOps</h2>
+
+          <span>CONSTRUCTION ERP</span>
+
+        </div>
+
+      }
+
+    </div>
+
+    <!-- Navigation -->
+
+    <div class="navigation">
+
+      @if (!sidebarCollapsed() || isMobile()) {
+
+        <div class="menu-heading">
+          MAIN MENU
+        </div>
+
+      }
+
+      @for (item of navigationItems; track item.route) {
+
+        @if (item.enabled) {
+
+          <a
+            class="nav-item"
+            [routerLink]="item.route"
+            routerLinkActive="active-link"
+            [matTooltip]="item.label"
+            [matTooltipDisabled]="
+              !sidebarCollapsed() || isMobile()
+            "
+            matTooltipPosition="right"
+            [attr.aria-label]="item.label"
+            (click)="closeMobileMenu()">
+
+            <mat-icon>{{ item.icon }}</mat-icon>
+
+            @if (!sidebarCollapsed() || isMobile()) {
+
+              <span>{{ item.label }}</span>
+
+            }
+
+          </a>
+
+        } @else {
+
+          <div
+            class="nav-item disabled-link"
+            [matTooltip]="item.label + ' — Coming soon'"
+            matTooltipPosition="right">
+
+            <mat-icon>{{ item.icon }}</mat-icon>
+
+            @if (!sidebarCollapsed() || isMobile()) {
+
+              <span>{{ item.label }}</span>
+
+            }
+
+          </div>
+
+        }
+
+      }
+
+    </div>
+
+    <div class="sidebar-footer">
+
+      @if (!sidebarCollapsed() || isMobile()) {
+
+        <span>BuildOps ERP v1.0</span>
+
+      }
+
+    </div>
+
+  </mat-sidenav>
+
+  <!-- Main Content -->
+
+  <mat-sidenav-content>
+
+    <!-- Top Header -->
+
+    <mat-toolbar class="topbar">
+
+      <button
+        mat-icon-button
+        aria-label="Toggle navigation"
+        (click)="toggleSidebar()">
+
+        <mat-icon>menu</mat-icon>
+
+      </button>
+
+      <span class="header-title">
+        BuildOps ERP
+      </span>
+
+      <span class="spacer"></span>
+
+      <button
+        mat-icon-button
+        disabled
+        aria-label="Notifications">
+
+        <mat-icon>notifications_none</mat-icon>
+
+      </button>
+
+      <div class="profile">
+
+        <div class="avatar">A</div>
+
+        @if (!isMobile()) {
+
+          <div class="profile-info">
+
+            <strong>Administrator</strong>
+
+            <small>Demo Account</small>
+
+          </div>
+
+        }
+
+      </div>
+
+    </mat-toolbar>
+
+    <!-- Dynamic Page Content -->
+
+    <main class="main-content">
+
+      <router-outlet></router-outlet>
+
+    </main>
+
+  </mat-sidenav-content>
+
+</mat-sidenav-container>
