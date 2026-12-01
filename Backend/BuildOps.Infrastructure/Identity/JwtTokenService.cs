@@ -1,6 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using BuildOps.Application.Common.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -16,8 +17,10 @@ public class JwtTokenService
         _settings = settings.Value;
     }
 
-    public (string Token, DateTime ExpiresAt)
-        GenerateToken(ApplicationUser user)
+    public (string Token, DateTime ExpiresAt) GenerateToken(
+        ApplicationUser user,
+        IEnumerable<string> roles,
+        IEnumerable<string> permissions)
     {
         var claims = new List<Claim>
         {
@@ -37,6 +40,20 @@ public class JwtTokenService
                 JwtRegisteredClaimNames.Jti,
                 Guid.NewGuid().ToString())
         };
+
+        // Add role claims.
+
+        claims.AddRange(
+            roles.Distinct().Select(role =>
+                new Claim("role", role)));
+
+        // Add permission claims.
+
+        claims.AddRange(
+            permissions.Distinct().Select(permission =>
+                new Claim(
+                    Permissions.ClaimType,
+                    permission)));
 
         var key = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(_settings.Key));
