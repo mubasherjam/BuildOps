@@ -3,7 +3,15 @@ import { Routes } from '@angular/router';
 import { MainLayout } from
   './layout/main-layout/main-layout';
 
+  import { Login } from
+  './features/auth/pages/login/login';
+
 export const routes: Routes = [
+
+    {
+  path: 'login',
+  component: Login
+},
 
   {
     path: '',
@@ -11,11 +19,11 @@ export const routes: Routes = [
 
     children: [
 
-      {
-        path: '',
-        redirectTo: 'dashboard',
-        pathMatch: 'full'
-      },
+{
+  path: '',
+  redirectTo: 'login',
+  pathMatch: 'full'
+},
 
       {
         path: 'dashboard',
