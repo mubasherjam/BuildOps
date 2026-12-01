@@ -2,6 +2,7 @@ using BuildOps.Application.DTOs.EquipmentCategories;
 using BuildOps.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using BuildOps.Application.DTOs.Common;
+using Microsoft.AspNetCore.Authorization;
 namespace BuildOps.API.Controllers;
 
 [ApiController]
@@ -27,6 +28,7 @@ public class EquipmentCategoriesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EquipmentCategoryDto>> GetById(
         int id,
