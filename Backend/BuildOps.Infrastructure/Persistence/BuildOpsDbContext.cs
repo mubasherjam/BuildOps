@@ -1,14 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-
-using BuildOps.Domain.Entities;
+﻿using BuildOps.Domain.Entities;
+using BuildOps.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BuildOps.Infrastructure.Persistence;
 
-public class BuildOpsDbContext : DbContext
+public class BuildOpsDbContext
+    : IdentityDbContext<ApplicationUser>
 {
     public BuildOpsDbContext(
         DbContextOptions<BuildOpsDbContext> options)
