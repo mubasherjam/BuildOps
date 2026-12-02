@@ -3,9 +3,12 @@ using BuildOps.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using BuildOps.Application.DTOs.Common;
 using Microsoft.AspNetCore.Authorization;
+using BuildOps.Application.Common.Authorization;
+
 namespace BuildOps.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/equipment-categories")]
 public class EquipmentCategoriesController : ControllerBase
 {
@@ -17,6 +20,8 @@ public class EquipmentCategoriesController : ControllerBase
         _service = service;
     }
 
+    [Authorize(
+    Policy = Permissions.EquipmentCategories.View)]
     [HttpGet]
     public async Task<ActionResult<
         IReadOnlyList<EquipmentCategoryDto>>> GetAll(
@@ -28,7 +33,8 @@ public class EquipmentCategoriesController : ControllerBase
         return Ok(result);
     }
 
-    [Authorize]
+    [Authorize(
+    Policy = Permissions.EquipmentCategories.View)]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EquipmentCategoryDto>> GetById(
         int id,
@@ -51,6 +57,8 @@ public class EquipmentCategoriesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(
+    Policy = Permissions.EquipmentCategories.Create)]
     [HttpPost]
     public async Task<ActionResult<EquipmentCategoryDto>> Create(
         [FromBody] CreateEquipmentCategoryDto request,
@@ -65,6 +73,8 @@ public class EquipmentCategoriesController : ControllerBase
             result);
     }
 
+    [Authorize(
+    Policy = Permissions.EquipmentCategories.Edit)]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<EquipmentCategoryDto>> Update(
     int id,
@@ -94,6 +104,8 @@ public class EquipmentCategoriesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(
+    Policy = Permissions.EquipmentCategories.Delete)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(
     int id,
