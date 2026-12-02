@@ -1,9 +1,18 @@
 import { Component } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+
 @Component({
-  imports: [],
+
   selector: 'app-access-denied',
-  styleUrl: './access-denied.scss',
+
+  imports: [RouterLink],
+
   templateUrl: './access-denied.html',
+
+  styleUrl: './access-denied.scss'
+
 })
-export class AccessDenied {}
+export class AccessDenied {
+
+}

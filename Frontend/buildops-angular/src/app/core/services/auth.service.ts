@@ -6,6 +6,8 @@ import {
 
 import { HttpClient } from '@angular/common/http';
 
+import { Router } from '@angular/router';
+
 import { Observable, tap } from 'rxjs';
 
 import { API_BASE_URL } from '../config/api.config';
@@ -22,11 +24,16 @@ export class AuthService {
 
   private readonly http = inject(HttpClient);
 
+  private readonly router = inject(Router);
+
   private readonly apiUrl =
     `${API_BASE_URL}/auth`;
 
   private readonly storageKey =
     'buildops_auth';
+
+  private logoutTimer:
+    ReturnType<typeof setTimeout> | null = null;
 
   private readonly currentUserState =
     signal<LoginResponse | null>(
@@ -36,29 +43,47 @@ export class AuthService {
   readonly currentUser =
     this.currentUserState.asReadonly();
 
+  constructor() {
+
+    const user = this.currentUserState();
+
+    if (user) {
+
+      this.scheduleLogout(user.expiresAt);
+
+    }
+
+  }
+
   login(
     request: LoginRequest
   ): Observable<LoginResponse> {
 
-    return this.http
-      .post<LoginResponse>(
-        `${this.apiUrl}/login`,
-        request
-      )
-      .pipe(
+    return this.http.post<LoginResponse>(
 
-        tap(response => {
+      `${this.apiUrl}/login`,
 
-          sessionStorage.setItem(
-            this.storageKey,
-            JSON.stringify(response)
-          );
+      request
 
-          this.currentUserState.set(response);
+    ).pipe(
 
-        })
+      tap(response => {
 
-      );
+        sessionStorage.setItem(
+
+          this.storageKey,
+
+          JSON.stringify(response)
+
+        );
+
+        this.currentUserState.set(response);
+
+        this.scheduleLogout(response.expiresAt);
+
+      })
+
+    );
 
   }
 
@@ -67,7 +92,9 @@ export class AuthService {
     const user = this.currentUserState();
 
     if (!user) {
+
       return null;
+
     }
 
     const expiry = Date.parse(user.expiresAt);
@@ -76,11 +103,12 @@ export class AuthService {
       !Number.isFinite(expiry) ||
       expiry <= Date.now()
     ) {
-      this.logout();
+
       return null;
+
     }
 
-    return user.accessToken;
+    return user.accessToken || null;
 
   }
 
@@ -90,13 +118,120 @@ export class AuthService {
 
   }
 
+  hasRole(role: string): boolean {
+
+    const user = this.currentUserState();
+
+    return this.isAuthenticated() &&
+
+      (user?.roles?.includes(role) ?? false);
+
+  }
+
+  hasPermission(permission: string): boolean {
+
+    const user = this.currentUserState();
+
+    return this.isAuthenticated() &&
+
+      (user?.permissions?.includes(permission) ?? false);
+
+  }
+
+  hasAnyPermission(
+    permissions: string[]
+  ): boolean {
+
+    return permissions.some(permission =>
+
+      this.hasPermission(permission)
+
+    );
+
+  }
+
+  hasAllPermissions(
+    permissions: string[]
+  ): boolean {
+
+    return this.isAuthenticated() &&
+
+      permissions.every(permission =>
+
+        this.hasPermission(permission)
+
+      );
+
+  }
+
   logout(): void {
+
+    this.clearLogoutTimer();
 
     sessionStorage.removeItem(
       this.storageKey
     );
 
     this.currentUserState.set(null);
+
+  }
+
+  private scheduleLogout(
+    expiresAt: string
+  ): void {
+
+    this.clearLogoutTimer();
+
+    const expiry = Date.parse(expiresAt);
+
+    const remainingTime = expiry - Date.now();
+
+    if (
+      !Number.isFinite(remainingTime) ||
+      remainingTime <= 0
+    ) {
+
+      this.expireSession();
+
+      return;
+
+    }
+
+    this.logoutTimer = setTimeout(() => {
+
+      this.expireSession();
+
+    }, remainingTime);
+
+  }
+
+  private expireSession(): void {
+
+    this.logout();
+
+    this.router.navigate(['/login'], {
+
+      queryParams: {
+
+        reason: 'expired'
+
+      },
+
+      replaceUrl: true
+
+    });
+
+  }
+
+  private clearLogoutTimer(): void {
+
+    if (this.logoutTimer !== null) {
+
+      clearTimeout(this.logoutTimer);
+
+      this.logoutTimer = null;
+
+    }
 
   }
 
@@ -109,7 +244,9 @@ export class AuthService {
       );
 
       if (!stored) {
+
         return null;
+
       }
 
       const user =
@@ -118,9 +255,13 @@ export class AuthService {
       const expiry = Date.parse(user.expiresAt);
 
       if (
+
         !user.accessToken ||
+
         !Number.isFinite(expiry) ||
+
         expiry <= Date.now()
+
       ) {
 
         sessionStorage.removeItem(
@@ -133,7 +274,9 @@ export class AuthService {
 
       return user;
 
-    } catch {
+    }
+
+    catch {
 
       sessionStorage.removeItem(
         this.storageKey
@@ -144,45 +287,5 @@ export class AuthService {
     }
 
   }
-
-  hasRole(role: string): boolean {
-
-  const user = this.currentUser();
-
-  if (!user || !this.getToken()) {
-    return false;
-  }
-
-  return user.roles?.includes(role) ?? false;
-
-}
-
-hasPermission(permission: string): boolean {
-
-  const user = this.currentUser();
-
-  if (!user || !this.getToken()) {
-    return false;
-  }
-
-  return user.permissions?.includes(permission) ?? false;
-
-}
-
-hasAnyPermission(permissions: string[]): boolean {
-
-  return permissions.some(permission =>
-    this.hasPermission(permission)
-  );
-
-}
-
-hasAllPermissions(permissions: string[]): boolean {
-
-  return permissions.every(permission =>
-    this.hasPermission(permission)
-  );
-
-}
 
 }

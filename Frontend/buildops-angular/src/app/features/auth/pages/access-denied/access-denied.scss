@@ -1,0 +1,65 @@
+.denied-container {
+  min-height: 75vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.denied-card {
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  background: white;
+  padding: 48px 32px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-sizing: border-box;
+}
+
+.error-icon {
+  width: 75px;
+  height: 75px;
+  margin: 0 auto 20px;
+  background: #fee2e2;
+  color: #dc2626;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  font-weight: bold;
+}
+
+.error-code {
+  font-size: 56px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+h1 {
+  color: #1e293b;
+  margin: 12px 0;
+}
+
+p {
+  color: #64748b;
+  line-height: 1.7;
+}
+
+.help-text {
+  font-size: 13px;
+}
+
+.dashboard-button {
+  display: inline-block;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  margin-top: 24px;
+
+  &:hover {
+    background: #1d4ed8;
+  }
+}

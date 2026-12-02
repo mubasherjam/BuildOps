@@ -1,10 +1,11 @@
 import { Routes } from '@angular/router';
-
-import { MainLayout } from
-  './layout/main-layout/main-layout';
-
-  import { Login } from
-  './features/auth/pages/login/login';
+import { MainLayout } from './layout/main-layout/main-layout';
+import { Login } from './features/auth/pages/login/login';
+import { authGuard } from './core/guards/auth.guard';
+import { permissionGuard } from './core/guards/permission.guard';
+import { guestGuard } from './core/guards/guest.guard';
+import { Permissions } from './core/constants/permissions';
+import { AccessDenied } from './features/auth/pages/access-denied/access-denied';
 
 export const routes: Routes = [
 
