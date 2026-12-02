@@ -65,6 +65,7 @@ public static class DependencyInjection
                     services.AddScoped<JwtTokenService>();
 
                     services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
 
         return services;
     }
