@@ -1,3 +1,4 @@
+
 import { inject } from '@angular/core';
 
 import {
@@ -7,55 +8,41 @@ import {
 
 import { Router } from '@angular/router';
 
-import {
-  catchError,
-  throwError
-} from 'rxjs';
+import { catchError, throwError } from 'rxjs';
 
-import { AuthService } from
-  '../services/auth.service';
+import { AuthService } from '../services/auth.service';
 
-import { API_BASE_URL } from
-  '../config/api.config';
+import { API_BASE_URL } from '../config/api.config';
 
 export const authInterceptor: HttpInterceptorFn =
-  (request, next) => {
+  (req, next) => {
 
     const authService = inject(AuthService);
 
     const router = inject(Router);
 
-    const apiUrl =
-      API_BASE_URL.replace(/\/+$/, '');
+    const apiUrl = API_BASE_URL.replace(/\/+$/, '');
 
     const isApiRequest =
-      request.url === apiUrl ||
-      request.url.startsWith(`${apiUrl}/`);
+      req.url === apiUrl ||
+      req.url.startsWith(`${apiUrl}/`);
 
     const isLoginRequest =
-      request.url === `${apiUrl}/auth/login`;
+      req.url === `${apiUrl}/auth/login`;
 
     if (!isApiRequest || isLoginRequest) {
-
-      return next(request);
-
+      return next(req);
     }
 
     const token = authService.getToken();
 
     const authenticatedRequest = token
-
-      ? request.clone({
-
+      ? req.clone({
           setHeaders: {
-
             Authorization: `Bearer ${token}`
-
           }
-
         })
-
-      : request;
+      : req;
 
     return next(authenticatedRequest).pipe(
 
@@ -63,35 +50,22 @@ export const authInterceptor: HttpInterceptorFn =
 
         if (error.status === 401) {
 
-          const returnUrl = router.url;
+          if (token === authService.getToken()) {
 
-          authService.logout();
+            const returnUrl = router.url;
 
-          if (!router.url.startsWith('/login')) {
+            authService.logout();
 
             router.navigate(['/login'], {
-
-              queryParams: {
-
-                returnUrl: returnUrl
-
-              },
-
+              queryParams: { returnUrl },
               replaceUrl: true
-
             });
 
           }
 
-        }
+        } else if (error.status === 403) {
 
-        else if (error.status === 403) {
-
-          if (router.url !== '/access-denied') {
-
-            router.navigate(['/access-denied']);
-
-          }
+          router.navigate(['/access-denied']);
 
         }
 
