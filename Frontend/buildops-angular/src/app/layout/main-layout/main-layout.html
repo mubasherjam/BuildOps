@@ -1,3 +1,4 @@
+
 <mat-sidenav-container
   class="layout-container"
   [autosize]="true"
@@ -48,52 +49,61 @@
 
       @for (item of navigationItems; track item.route) {
 
-        @if (item.enabled) {
+        @if (
+          item.route !== '/equipment/categories' ||
+          canViewCategories()
+        ) {
 
-          <a
-            class="nav-item"
-            [routerLink]="item.route"
-            routerLinkActive="active-link"
-            [matTooltip]="item.label"
-            [matTooltipDisabled]="
-              !sidebarCollapsed() || isMobile()
-            "
-            matTooltipPosition="right"
-            [attr.aria-label]="item.label"
-            (click)="closeMobileMenu()">
+          @if (item.enabled) {
 
-            <mat-icon>{{ item.icon }}</mat-icon>
+            <a
+              class="nav-item"
+              [routerLink]="item.route"
+              routerLinkActive="active-link"
+              [matTooltip]="item.label"
+              [matTooltipDisabled]="
+                !sidebarCollapsed() || isMobile()
+              "
+              matTooltipPosition="right"
+              [attr.aria-label]="item.label"
+              (click)="closeMobileMenu()">
 
-            @if (!sidebarCollapsed() || isMobile()) {
+              <mat-icon>{{ item.icon }}</mat-icon>
 
-              <span>{{ item.label }}</span>
+              @if (!sidebarCollapsed() || isMobile()) {
 
-            }
+                <span>{{ item.label }}</span>
 
-          </a>
+              }
 
-        } @else {
+            </a>
 
-          <div
-            class="nav-item disabled-link"
-            [matTooltip]="item.label + ' — Coming soon'"
-            matTooltipPosition="right">
+          } @else {
 
-            <mat-icon>{{ item.icon }}</mat-icon>
+            <div
+              class="nav-item disabled-link"
+              [matTooltip]="item.label + ' — Coming soon'"
+              matTooltipPosition="right">
 
-            @if (!sidebarCollapsed() || isMobile()) {
+              <mat-icon>{{ item.icon }}</mat-icon>
 
-              <span>{{ item.label }}</span>
+              @if (!sidebarCollapsed() || isMobile()) {
 
-            }
+                <span>{{ item.label }}</span>
 
-          </div>
+              }
+
+            </div>
+
+          }
 
         }
 
       }
 
     </div>
+
+    <!-- Sidebar Footer -->
 
     <div class="sidebar-footer">
 
@@ -130,6 +140,8 @@
 
       <span class="spacer"></span>
 
+      <!-- Notifications -->
+
       <button
         mat-icon-button
         disabled
@@ -139,19 +151,60 @@
 
       </button>
 
-      <div class="profile">
+      <!-- Authenticated User Profile -->
 
-        <div class="avatar">A</div>
+      <div class="user-profile">
+
+        <div class="user-avatar">
+
+          {{ userName().charAt(0).toUpperCase() }}
+
+        </div>
 
         @if (!isMobile()) {
 
-          <div class="profile-info">
+          <div class="user-info">
 
-            <strong>Administrator</strong>
+            <span class="user-name">
 
-            <small>Demo Account</small>
+              {{ userName() }}
+
+            </span>
+
+            <small class="user-role">
+
+              {{ userRole() }}
+
+            </small>
 
           </div>
+
+        }
+
+        <!-- Logout Button -->
+
+        @if (!isMobile()) {
+
+          <button
+            type="button"
+            class="logout-button"
+            (click)="logout()">
+
+            Logout
+
+          </button>
+
+        } @else {
+
+          <button
+            mat-icon-button
+            aria-label="Logout"
+            matTooltip="Logout"
+            (click)="logout()">
+
+            <mat-icon>logout</mat-icon>
+
+          </button>
 
         }
 

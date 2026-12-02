@@ -1,26 +1,17 @@
-import {
-  Component,
-  computed,
-  inject,
-  signal
-} from '@angular/core';
 
-import {
-  RouterOutlet,
-  RouterLink,
-  RouterLinkActive
-} from '@angular/router';
-
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
 import { MatTooltipModule } from '@angular/material/tooltip';
-
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
+import { Permissions } from '../../core/constants/permissions';
 
 interface NavigationItem {
   label: string;
@@ -31,6 +22,7 @@ interface NavigationItem {
 
 @Component({
   selector: 'app-main-layout',
+
   imports: [
     RouterOutlet,
     RouterLink,
@@ -42,13 +34,25 @@ interface NavigationItem {
     MatListModule,
     MatTooltipModule
   ],
+
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss'
 })
 export class MainLayout {
 
+  // Dependency Injection
+
   private readonly breakpointObserver =
     inject(BreakpointObserver);
+
+  private readonly authService =
+    inject(AuthService);
+
+  private readonly router =
+    inject(Router);
+
+
+  // Responsive Layout
 
   readonly isMobile = toSignal(
     this.breakpointObserver
@@ -64,6 +68,38 @@ export class MainLayout {
   readonly sidebarOpened = computed(
     () => !this.isMobile() || this.mobileMenuOpen()
   );
+
+
+  // Authenticated User Information
+
+  readonly currentUser =
+    this.authService.currentUser;
+
+  readonly userName = computed(() =>
+    this.currentUser()?.fullName ?? 'User'
+  );
+
+  readonly userRole = computed(() =>
+    this.currentUser()?.roles?.join(', ') ?? ''
+  );
+
+
+  // Permission Checks
+
+  readonly canViewCategories = computed(() =>
+    this.authService.hasPermission(
+      Permissions.EquipmentCategories.View
+    )
+  );
+
+  readonly canManageUsers = computed(() =>
+    this.authService.hasPermission(
+      Permissions.Users.View
+    )
+  );
+
+
+  // Navigation Items
 
   readonly navigationItems: NavigationItem[] = [
 
@@ -153,6 +189,9 @@ export class MainLayout {
 
   ];
 
+
+  // Sidebar Management
+
   toggleSidebar(): void {
 
     if (this.isMobile()) {
@@ -170,6 +209,21 @@ export class MainLayout {
   closeMobileMenu(): void {
 
     this.mobileMenuOpen.set(false);
+
+  }
+
+
+  // Logout
+
+  logout(): void {
+
+    this.closeMobileMenu();
+
+    this.authService.logout();
+
+    this.router.navigate(['/login'], {
+      replaceUrl: true
+    });
 
   }
 

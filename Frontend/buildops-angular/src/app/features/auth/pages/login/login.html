@@ -48,7 +48,16 @@
         </div>
 
       }
+@if (sessionExpired) {
 
+  <div class="session-warning" role="status">
+
+    Your session has expired.
+    Please sign in again.
+
+  </div>
+
+}
       <form
         [formGroup]="loginForm"
         (ngSubmit)="login()">

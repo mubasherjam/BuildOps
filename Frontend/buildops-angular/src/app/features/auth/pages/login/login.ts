@@ -1,31 +1,13 @@
-import {
-  Component,
-  inject,
-  signal,
-  DestroyRef
-} from '@angular/core';
-
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
-
+import { Component, inject, signal, DestroyRef } from '@angular/core';
+import { FormBuilder,ReactiveFormsModule,Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-
 import { HttpErrorResponse } from '@angular/common/http';
-
 import { finalize } from 'rxjs';
-
-import { takeUntilDestroyed } from
-  '@angular/core/rxjs-interop';
-
-import { AuthService } from
-  '../../../../core/services/auth.service';
-
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../../../core/services/auth.service';
+import { ActivatedRoute } from '@angular/router';
 @Component({
   selector: 'app-login',
-
   imports: [
     ReactiveFormsModule
   ],
@@ -45,7 +27,12 @@ export class Login {
 
   private readonly destroyRef =
     inject(DestroyRef);
+private readonly route =
+  inject(ActivatedRoute);
 
+readonly sessionExpired =
+  this.route.snapshot.queryParamMap
+    .get('reason') === 'expired';
   isLoading = signal(false);
 
   showPassword = signal(false);
@@ -130,11 +117,34 @@ export class Login {
     )
     .subscribe({
 
-      next: () => {
+     next: () => {
 
-        this.router.navigate(['/dashboard']);
+  const returnUrl =
+    this.route.snapshot.queryParamMap
+      .get('returnUrl');
 
-      },
+  const safeReturnUrl =
+
+    returnUrl &&
+
+    returnUrl.startsWith('/') &&
+
+    !returnUrl.startsWith('//') &&
+
+    !returnUrl.includes('\\') &&
+
+    !returnUrl.startsWith('/login')
+
+      ? returnUrl
+
+      : '/dashboard';
+
+  this.router.navigateByUrl(
+    safeReturnUrl,
+    { replaceUrl: true }
+  );
+
+},
 
       error: (error: HttpErrorResponse) => {
 
