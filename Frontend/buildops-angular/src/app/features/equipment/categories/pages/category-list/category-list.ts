@@ -1,61 +1,33 @@
-import {
-  Component,
-  OnInit,
-  inject,
-  signal,
-  DestroyRef
-} from '@angular/core';
-
+import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-
-import {
-  FormControl,
-  ReactiveFormsModule
-} from '@angular/forms';
-
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { Subject, debounceTime, distinctUntilChanged, switchMap, catchError, finalize, EMPTY } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EquipmentCategoryService } from '../../services/equipment-category.service';
+import { EquipmentCategory, EquipmentCategoryQuery } from '../../models/equipment-category.model';
+import { AuthService } from
+  '../../../../../core/services/auth.service';
 
-import {
-  MatPaginatorModule,
-  PageEvent
-} from '@angular/material/paginator';
-
-import {
-  Subject,
-  debounceTime,
-  distinctUntilChanged,
-  switchMap,
-  catchError,
-  finalize,
-  EMPTY
-} from 'rxjs';
-
-import { takeUntilDestroyed } from
-  '@angular/core/rxjs-interop';
-
-import { EquipmentCategoryService } from
-  '../../services/equipment-category.service';
-
-import {
-  EquipmentCategory,
-  EquipmentCategoryQuery
-} from '../../models/equipment-category.model';
-
+import { Permissions } from
+  '../../../../../core/constants/permissions';
+  
 @Component({
   selector: 'app-category-list',
-
   imports: [
     RouterLink,
     DatePipe,
     ReactiveFormsModule,
     MatPaginatorModule
   ],
-
   templateUrl: './category-list.html',
   styleUrl: './category-list.scss'
 })
 export class CategoryList implements OnInit {
+
+  
 
   private readonly categoryService =
     inject(EquipmentCategoryService);
@@ -447,20 +419,37 @@ loadSummary(): void {
           this.loadCategories();
 
           this.loadSummary();
-
         },
-
         error: (error: HttpErrorResponse) => {
 
           this.deleteError.set(
             error.error?.detail ||
             'Unable to delete category.'
           );
-
-        }
-
+        } 
       });
-
   }
+  private readonly authService =
+  inject(AuthService);
 
+readonly canView = computed(() =>
+  this.authService.hasPermission(
+    Permissions.EquipmentCategories.View
+  )
+);
+readonly canCreate = computed(() =>
+  this.authService.hasPermission(
+    Permissions.EquipmentCategories.Create
+  )
+);
+readonly canEdit = computed(() =>
+  this.authService.hasPermission(
+    Permissions.EquipmentCategories.Edit
+  )
+);
+readonly canDelete = computed(() =>
+  this.authService.hasPermission(
+    Permissions.EquipmentCategories.Delete
+  )
+);
 }

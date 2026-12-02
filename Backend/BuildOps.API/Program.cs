@@ -6,7 +6,7 @@ using System.Text;
 using BuildOps.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-
+using BuildOps.Application.Common.Authorization;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -81,12 +81,26 @@ builder.Services
                             jwtSettings.Key)),
 
                 NameClaimType = "name",
+                RoleClaimType = "role",
 
                 ClockSkew = TimeSpan.Zero
             };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in Permissions.All)
+    {
+        options.AddPolicy(permission, policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.RequireClaim(
+                Permissions.ClaimType,
+                permission);
+        });
+    }
+});
 
 var app = builder.Build();
 

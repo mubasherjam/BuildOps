@@ -145,4 +145,44 @@ export class AuthService {
 
   }
 
+  hasRole(role: string): boolean {
+
+  const user = this.currentUser();
+
+  if (!user || !this.getToken()) {
+    return false;
+  }
+
+  return user.roles?.includes(role) ?? false;
+
+}
+
+hasPermission(permission: string): boolean {
+
+  const user = this.currentUser();
+
+  if (!user || !this.getToken()) {
+    return false;
+  }
+
+  return user.permissions?.includes(permission) ?? false;
+
+}
+
+hasAnyPermission(permissions: string[]): boolean {
+
+  return permissions.some(permission =>
+    this.hasPermission(permission)
+  );
+
+}
+
+hasAllPermissions(permissions: string[]): boolean {
+
+  return permissions.every(permission =>
+    this.hasPermission(permission)
+  );
+
+}
+
 }

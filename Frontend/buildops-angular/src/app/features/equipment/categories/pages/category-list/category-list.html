@@ -11,15 +11,15 @@
         Manage and organize equipment classifications.
       </p>
     </div>
+    @if (canCreate()) {
 
-    <a
-      class="primary-button"
-      routerLink="/equipment/categories/create">
-
-      + Add Category
-
-    </a>
-
+      <a
+        class="primary-button"
+        routerLink="/equipment/categories/create">
+        + Add Category
+      </a>
+    }
+  </div>
   </div>
 
   <!-- Summary Cards -->
@@ -243,55 +243,40 @@
 
                   <div class="row-actions">
 
+                   @if (canEdit()) {
                     <a
-                      class="edit-button"
-                      [routerLink]="[
+                        class="edit-button"
+                        [routerLink]="[
                         '/equipment/categories/edit',
                         category.id
-                      ]">
-
-                      Edit
-
-                    </a>
-
-                    <button
-                      type="button"
-                      class="delete-button"
-                      [disabled]="isDeleting()"
-                      (click)="openDeleteDialog(category)">
-
-                      Delete
-
-                    </button>
-
+                        ]">
+                        Edit
+                </a>
+}
+                    
+                    @if (canDelete()) {
+  <button
+    type="button"
+    class="delete-button"
+    [disabled]="isDeleting()"
+    (click)="openDeleteDialog(category)">
+    Delete
+  </button>
+}
                   </div>
-
                 </td>
-
               </tr>
-
             }
-
             @empty {
-
               <tr>
-
                 <td colspan="6" class="state-message">
-
                   No matching categories found.
-
                 </td>
-
               </tr>
-
             }
-
           </tbody>
-
         </table>
-
       </div>
-
     }
 
     <!-- Material Paginator -->
@@ -309,8 +294,6 @@
     </mat-paginator>
 
   </div>
-
-</div>
 
 <!-- Delete Confirmation Dialog -->
 

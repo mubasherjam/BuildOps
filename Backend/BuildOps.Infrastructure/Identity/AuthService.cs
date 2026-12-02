@@ -1,4 +1,5 @@
-﻿using BuildOps.Application.DTOs.Auth;
+﻿using BuildOps.Application.Common.Authorization;
+using BuildOps.Application.DTOs.Auth;
 using BuildOps.Application.Interfaces;
 using Microsoft.AspNetCore.Identity;
 
@@ -12,15 +13,20 @@ public class AuthService : IAuthService
     private readonly SignInManager<ApplicationUser>
         _signInManager;
 
+    private readonly RoleManager<IdentityRole>
+        _roleManager;
+
     private readonly JwtTokenService _tokenService;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
+        RoleManager<IdentityRole> roleManager,
         JwtTokenService tokenService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _roleManager = roleManager;
         _tokenService = tokenService;
     }
 
@@ -46,8 +52,43 @@ public class AuthService : IAuthService
             return null;
         }
 
-        var tokenResult =
-            _tokenService.GenerateToken(user);
+        // Retrieve assigned roles.
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        // Retrieve permissions from assigned roles.
+
+        var permissions = new HashSet<string>(
+            StringComparer.Ordinal);
+
+        foreach (var roleName in roles)
+        {
+            var role = await _roleManager
+                .FindByNameAsync(roleName);
+
+            if (role is null)
+            {
+                continue;
+            }
+
+            var claims = await _roleManager
+                .GetClaimsAsync(role);
+
+            foreach (var claim in claims)
+            {
+                if (claim.Type == Permissions.ClaimType)
+                {
+                    permissions.Add(claim.Value);
+                }
+            }
+        }
+
+        // Generate JWT with roles and permissions.
+
+        var tokenResult = _tokenService.GenerateToken(
+            user,
+            roles,
+            permissions);
 
         return new LoginResponseDto
         {
@@ -59,7 +100,11 @@ public class AuthService : IAuthService
 
             AccessToken = tokenResult.Token,
 
-            ExpiresAt = tokenResult.ExpiresAt
+            ExpiresAt = tokenResult.ExpiresAt,
+
+            Roles = roles.ToList(),
+
+            Permissions = permissions.ToList()
         };
     }
 }
