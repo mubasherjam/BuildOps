@@ -126,4 +126,17 @@ if (app.Environment.IsDevelopment())
     await IdentitySeeder.SeedAsync(app.Services);
 }
 
+if (args.Contains("--create-user"))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "User provisioning is only available in development.");
+    }
+
+    await UserProvisioning.CreateUserAsync(app.Services);
+
+    return;
+}
+
 app.Run();
